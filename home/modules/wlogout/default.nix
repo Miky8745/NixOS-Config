@@ -24,18 +24,14 @@
 { pkgs, ... }:
 
 let
-  # Same guarded lock command as niri.nix's Mod+L bind and swayidle.nix's
-  # before-sleep hook - duplicated here (rather than imported) because
-  # wlogout's layout actions are plain shell strings with no access to
-  # niri.nix's `let`. See niri.nix for why pgrep must match by process name
-  # (-x), not command line.
-  # qylock-lock by absolute path, not bare command name: this exact
-  # layout action is invoked from the power-button-menu systemd service
-  # (hosts/MikyNB/configuration.nix) via `runuser` from a root unit with
-  # no normal user-session PATH, where a bare "qylock-lock" failed
-  # outright with "command not found".
-  lockCmd = "${pkgs.procps}/bin/pgrep -x quickshell"
-    + " || QT_QPA_PLATFORM=wayland /run/current-system/sw/bin/qylock-lock";
+  # Same guarded lock command as niri/binds.nix's Mod+L bind and
+  # swayidle.nix's idle-timeout/after-resume hooks - duplicated here
+  # (rather than imported) because wlogout's layout actions are plain
+  # shell strings with no access to niri/binds.nix's `let`. See
+  # niri/binds.nix for why pgrep must match by process name (-x), not
+  # command line.
+  lockCmd = "${pkgs.procps}/bin/pgrep -x swaylock"
+    + " || ${pkgs.swaylock-effects}/bin/swaylock -f --screenshots --clock --indicator";
 in
 {
   imports = [ ./style.nix ];

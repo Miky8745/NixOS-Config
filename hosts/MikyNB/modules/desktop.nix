@@ -93,15 +93,10 @@
 
   programs.kdeconnect.enable = true; # also opens its firewall ports
 
-  # Lock screen (in-session only, not the greeter above): qylock
-  # (github:Darkkal44/qylock), "enfield" theme. Its Quickshell lock
-  # authenticates through PAM's default "login" service (not a dedicated
-  # one), and runs third-party QML - a deliberate trust tradeoff over the
-  # previous hand-rolled pam_unix-only setup, made knowingly rather than by
-  # default.
-  programs.qylock = {
-    enable = true;
-    theme = "enfield";
-    sddm.enable = false; # no SDDM anymore - see the greeter comment above
-  };
+  # Lock screen (in-session only, not the greeter above): swaylock-effects
+  # (jirutka/swaylock-effects), launched by home/modules/swaylock.nix.
+  # Ditched qylock after an upstream flake-input bump broke its SddmShim.qml
+  # (duplicate `keyboard` property) - swaylock-effects authenticates through
+  # plain PAM and uses ext-session-lock-v1 directly, with none of qylock's
+  # Quickshell/QML fragility.
 }

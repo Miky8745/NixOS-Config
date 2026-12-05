@@ -2,36 +2,18 @@
 
 let
   # Guard against stacking a second lock surface if this fires while
-  # already locked. qylock-lock (programs.qylock, see configuration.nix)
-  # ultimately execs `quickshell -p .../lock_shell.qml`, which is what
-  # actually shows up in the process list.
+  # already locked. Must match by process name (-x), not full command line
+  # (-f): see swayidle.nix for why (swayidle's own argv contains this same
+  # lockCmd text as its command argument, so a -f match would match
+  # swayidle itself, not the lock).
   #
-  # Must match by process name (-x), not full command line (-f): swayidle
-  # (services.swayidle, home/modules/swayidle.nix) is a long-running daemon
-  # whose own argv literally contains the string "lock_shell.qml" - because
-  # that's the text of this very lockCmd passed in as ITS command argument.
-  # `pgrep -f lock_shell.qml` matches against full command lines, so it was
-  # matching swayidle itself and always short-circuiting the `||`, meaning
-  # qylock-lock never ran - not from Mod+L, not from idle timeout, not
-  # before sleep. This is what actually caused "Super+L doesn't lock".
-  #
-  # QT_QPA_PLATFORM=wayland is forced here because home-manager's
-  # environment.nix sets it to "xcb" session-wide for Haruna/DaVinci - under
-  # that override Quickshell can't use ext-session-lock-v1 at all ("Cannot
-  # start session lock: The current compositor does not support the
-  # ext-session-lock-v1 protocol"), which is why the old lock bind silently
-  # failed.
-  #
-  # qylock-lock itself is referenced by absolute path (not relying on
-  # PATH): it's not a nix package output exposed via `pkgs` (it's a local
-  # `let` binding inside flake.nix, only reachable via
-  # environment.systemPackages), and more importantly this same lockCmd
-  # is reused from contexts with no normal user-session PATH at all - see
-  # hosts/MikyNB/configuration.nix's power-button-menu service, invoked
-  # via `runuser` from a root systemd unit, where a bare "qylock-lock"
-  # command failed outright with "command not found".
-  lockCmd = "${pkgs.procps}/bin/pgrep -x quickshell"
-    + " || QT_QPA_PLATFORM=wayland /run/current-system/sw/bin/qylock-lock";
+  # -f (--daemonize) makes swaylock detach into the background only once
+  # the lock surface is actually up (ext-session-lock-v1 acquired), so this
+  # command returns promptly rather than blocking until unlock - no
+  # busy-wait loop needed (unlike qylock's old Quickshell-based lock, which
+  # started up asynchronously).
+  lockCmd = "${pkgs.procps}/bin/pgrep -x swaylock"
+    + " || ${pkgs.swaylock-effects}/bin/swaylock -f --screenshots --clock --indicator";
 
   # Volume/mic/brightness binds below call this instead of wpctl/
   # brightnessctl directly - it performs the same change but also pops up
@@ -89,7 +71,7 @@ in
 
         Mod+T hotkey-overlay-title="Open a Terminal: alacritty" { spawn "alacritty"; }
         Mod+D hotkey-overlay-title="Run an Application: fuzzel" { spawn "fuzzel"; }
-        Mod+L hotkey-overlay-title="Lock the Screen: qylock" { spawn-sh "${lockCmd}"; }
+        Mod+L hotkey-overlay-title="Lock the Screen: swaylock" { spawn-sh "${lockCmd}"; }
         // Raw string (r#"..."#) because switchLayoutCmd itself needs real
         // "quotes" around $name for the shell - a plain KDL "..." string
         // would end at the first one of those instead of at the end of

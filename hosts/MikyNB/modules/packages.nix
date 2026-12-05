@@ -31,16 +31,14 @@ in
   # ---------- Packages ----------
   environment.systemPackages = with pkgs; [
     # Cursor theme for everything that runs before home-manager's session
-    # env vars exist (regreet greeter, qylock lock screen) - see
-    # environment.variables.XCURSOR_THEME above.
+    # env vars exist (regreet greeter) - see environment.variables.XCURSOR_THEME
+    # above.
     adwaita-icon-theme
 
     # niri desktop (bar, launcher, notifications, lock, wallpaper, polkit, XWayland compat)
     waybar
     fuzzel
     swaybg
-    swaylock # kept as an emergency fallback; the active lock bind is qylock (programs.qylock above)
-    quickshell
     waypaper
     polkit_gnome
     libnotify
