@@ -20,8 +20,25 @@ let
   # until unlock. Relevant to every call site below that still uses this
   # (idle-timeout, after-resume) - before-sleep doesn't, see that event's
   # own comment for why.
-  lockCmd = "${pkgs.procps}/bin/pgrep -x swaylock >/dev/null || "
-    + "${pkgs.swaylock-effects}/bin/swaylock -f --screenshots --clock --indicator";
+  #
+  # Retries for a couple seconds instead of firing swaylock once: niri's
+  # ext-session-lock-v1 handling can reject a *new* lock request as "already
+  # locked with an active client" for a brief moment after resume, even
+  # though the old client is actually dead (confirmed via journalctl -
+  # "Failed to lock session -- is another lockscreen running?" right after
+  # an after-resume firing, with no swaylock process left for pgrep to have
+  # matched beforehand). swaylock-effects treats that rejection as fatal
+  # (exit(2), no retry of its own - see its main.c
+  # ext_session_lock_v1_handle_finished), so a single attempt can silently
+  # fail and leave the session fully unlocked right after resume - the
+  # exact bug this file exists to prevent. `-f` returns as soon as the
+  # child forks, before the async lock handshake with niri completes, so
+  # its own exit status can't be used to detect that failure - only
+  # whether a swaylock process is still alive a moment later can.
+  lockCmd = "for _ in 1 2 3 4 5; do "
+    + "${pkgs.procps}/bin/pgrep -x swaylock >/dev/null && break; "
+    + "${pkgs.swaylock-effects}/bin/swaylock -f --screenshots --clock --indicator; "
+    + "${pkgs.coreutils}/bin/sleep 0.4; done";
 in
 {
   services.swayidle = {

@@ -12,8 +12,15 @@ let
   # command returns promptly rather than blocking until unlock - no
   # busy-wait loop needed (unlike qylock's old Quickshell-based lock, which
   # started up asynchronously).
-  lockCmd = "${pkgs.procps}/bin/pgrep -x swaylock"
-    + " || ${pkgs.swaylock-effects}/bin/swaylock -f --screenshots --clock --indicator";
+  # Retries for a couple seconds instead of firing swaylock once - niri can
+  # transiently reject a new lock as "already locked with an active
+  # client" even once the old client is actually dead; see swayidle.nix's
+  # copy of this lockCmd for the confirmed failure mode and why a single
+  # attempt (and swaylock's own exit status) isn't enough to detect it.
+  lockCmd = "for _ in 1 2 3 4 5; do "
+    + "${pkgs.procps}/bin/pgrep -x swaylock >/dev/null && break; "
+    + "${pkgs.swaylock-effects}/bin/swaylock -f --screenshots --clock --indicator; "
+    + "${pkgs.coreutils}/bin/sleep 0.4; done";
 
   # Volume/mic/brightness binds below call this instead of wpctl/
   # brightnessctl directly - it performs the same change but also pops up
