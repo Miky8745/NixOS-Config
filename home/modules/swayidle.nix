@@ -35,9 +35,29 @@ let
   # child forks, before the async lock handshake with niri completes, so
   # its own exit status can't be used to detect that failure - only
   # whether a swaylock process is still alive a moment later can.
+  # Themed to match wlogout's look (home/modules/wlogout/style.nix's dark
+  # slate #1a1a1e/#383c4a palette) instead of --screenshots: swaylock's old
+  # background was a screenshot of the desktop taken at lock time, so
+  # anything on screen was still fully readable behind the lock surface -
+  # just un-clickable, not actually hidden. A solid color blocks that
+  # outright. No --font/--timestr/--datestr overrides: those values need
+  # spaces (font names, "%a, %x"-style formats), which this same lockCmd
+  # string can't carry safely across all three call sites it's duplicated
+  # into - home-manager's swayidle module wraps `command` in single quotes
+  # in its generated config, niri/binds.nix's copy sits inside a
+  # double-quoted KDL string, and either would truncate on an unescaped
+  # quote of the same kind. Colors/geometry are plain single-token
+  # arguments, so they're safe everywhere.
   lockCmd = "for _ in 1 2 3 4 5; do "
     + "${pkgs.procps}/bin/pgrep -x swaylock >/dev/null && break; "
-    + "${pkgs.swaylock-effects}/bin/swaylock -f --screenshots --clock --indicator; "
+    + "${pkgs.swaylock-effects}/bin/swaylock -f --clock --indicator "
+    + "--indicator-radius 120 --indicator-thickness 10 --fade-in 0.3 "
+    + "--color 1a1a1e "
+    + "--ring-color 383c4a --ring-clear-color 383c4a --ring-ver-color 7cafc2 --ring-wrong-color e06c75 "
+    + "--inside-color 383c4acc --inside-clear-color 383c4acc --inside-ver-color 2d3f4acc --inside-wrong-color 4a2e32cc "
+    + "--line-color 00000000 --separator-color 00000000 "
+    + "--text-color ffffff --text-caps-lock-color e06c75 "
+    + "--key-hl-color 7cafc2 --bs-hl-color e06c75; "
     + "${pkgs.coreutils}/bin/sleep 0.4; done";
 in
 {
@@ -52,11 +72,11 @@ in
       # Quickshell-based lock) this slot launching the lock screen raced the
       # kernel suspend call - GPU work from the lock screen's own video
       # background was still in flight when suspend froze the GPU
-      # mid-commit. swaylock's --screenshots is a cheap static capture with
-      # no such GPU work, but there's no upside to re-adding lockCmd here:
+      # mid-commit. swaylock's solid-color background is cheap and does no
+      # such GPU work, but there's no upside to re-adding lockCmd here:
       # after-resume below already re-asserts the lock as soon as the
       # screen comes back on. Blanking the
-      # outputs is instant (no decode, no scene load) and after-resume
+      # outputs is instant (no color fill, no scene load) and after-resume
       # below already re-asserts the real lock as soon as the screen comes
       # back on, so the screen is never left actually unlocked - just
       # briefly not-yet-relocked while the display itself is still off.

@@ -94,7 +94,8 @@
   programs.kdeconnect.enable = true; # also opens its firewall ports
 
   # Lock screen (in-session only, not the greeter above): swaylock-effects
-  # (jirutka/swaylock-effects), launched by home/modules/swaylock.nix.
+  # (jirutka/swaylock-effects), launched by home/modules/swayidle.nix,
+  # home/modules/niri/binds.nix and home/modules/wlogout/default.nix.
   # Ditched qylock after an upstream flake-input bump broke its SddmShim.qml
   # (duplicate `keyboard` property) - swaylock-effects authenticates through
   # plain PAM and uses ext-session-lock-v1 directly, with none of qylock's

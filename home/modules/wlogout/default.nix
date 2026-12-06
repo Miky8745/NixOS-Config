@@ -30,8 +30,22 @@ let
   # shell strings with no access to niri/binds.nix's `let`. See
   # niri/binds.nix for why pgrep must match by process name (-x), not
   # command line.
+  # Themed to match this module's own wlogout look (style.nix's dark slate
+  # #1a1a1e/#383c4a palette) instead of --screenshots: see niri/binds.nix's
+  # copy of this lockCmd for why that flag got dropped (it showed the live
+  # desktop behind the lock surface instead of hiding it) and why no
+  # --font/--timestr/--datestr overrides are set here either (those need
+  # spaces, which this duplicated string can't carry safely across every
+  # call site it's copied into).
   lockCmd = "${pkgs.procps}/bin/pgrep -x swaylock"
-    + " || ${pkgs.swaylock-effects}/bin/swaylock -f --screenshots --clock --indicator";
+    + " || ${pkgs.swaylock-effects}/bin/swaylock -f --clock --indicator"
+    + " --indicator-radius 120 --indicator-thickness 10 --fade-in 0.3"
+    + " --color 1a1a1e"
+    + " --ring-color 383c4a --ring-clear-color 383c4a --ring-ver-color 7cafc2 --ring-wrong-color e06c75"
+    + " --inside-color 383c4acc --inside-clear-color 383c4acc --inside-ver-color 2d3f4acc --inside-wrong-color 4a2e32cc"
+    + " --line-color 00000000 --separator-color 00000000"
+    + " --text-color ffffff --text-caps-lock-color e06c75"
+    + " --key-hl-color 7cafc2 --bs-hl-color e06c75";
 in
 {
   imports = [ ./style.nix ];

@@ -17,9 +17,28 @@ let
   # client" even once the old client is actually dead; see swayidle.nix's
   # copy of this lockCmd for the confirmed failure mode and why a single
   # attempt (and swaylock's own exit status) isn't enough to detect it.
+  #
+  # Themed to match wlogout's look (home/modules/wlogout/style.nix's dark
+  # slate #1a1a1e/#383c4a palette) instead of --screenshots: that used to
+  # fill the lock background with an actual screenshot of the desktop, so
+  # whatever was open stayed fully readable behind the lock surface - just
+  # un-clickable, not hidden. A solid color blocks that outright. No
+  # --font/--timestr/--datestr overrides here: those need spaces (font
+  # names, "%a, %x"-style formats), and this exact lockCmd string also sits
+  # inside swayidle.nix's `command`, which home-manager wraps in single
+  # quotes in its generated config - an unescaped quote of either kind
+  # would truncate one copy or the other. Colors/geometry are single-token
+  # arguments, so they're safe in both places.
   lockCmd = "for _ in 1 2 3 4 5; do "
     + "${pkgs.procps}/bin/pgrep -x swaylock >/dev/null && break; "
-    + "${pkgs.swaylock-effects}/bin/swaylock -f --screenshots --clock --indicator; "
+    + "${pkgs.swaylock-effects}/bin/swaylock -f --clock --indicator "
+    + "--indicator-radius 120 --indicator-thickness 10 --fade-in 0.3 "
+    + "--color 1a1a1e "
+    + "--ring-color 383c4a --ring-clear-color 383c4a --ring-ver-color 7cafc2 --ring-wrong-color e06c75 "
+    + "--inside-color 383c4acc --inside-clear-color 383c4acc --inside-ver-color 2d3f4acc --inside-wrong-color 4a2e32cc "
+    + "--line-color 00000000 --separator-color 00000000 "
+    + "--text-color ffffff --text-caps-lock-color e06c75 "
+    + "--key-hl-color 7cafc2 --bs-hl-color e06c75; "
     + "${pkgs.coreutils}/bin/sleep 0.4; done";
 
   # Volume/mic/brightness binds below call this instead of wpctl/
