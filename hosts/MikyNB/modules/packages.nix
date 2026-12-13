@@ -1,6 +1,11 @@
 { pkgs, ... }:
 
 let
+  arduino-ide-extracted = pkgs.appimageTools.extractType2 {
+    pname = "arduino-ide";
+    version = pkgs.arduino-ide.version;
+    src = pkgs.arduino-ide.src;
+  };
   # arduino-ide ships as a wrapped AppImage (pkgs/by-name/ar/arduino-ide) that
   # only bundles libsecret in its FHS sandbox. It also dlopen()s libxkbfile
   # for keyboard-layout handling, which isn't in that sandbox, so the app
@@ -11,23 +16,29 @@ let
     version = pkgs.arduino-ide.version;
     src = pkgs.arduino-ide.src;
     extraPkgs = p: [ p.libsecret p.libxkbfile ];
+    # Same NVIDIA-legacy-driver/native-Wayland GPU unreliability under niri
+    # as Vivaldi (see its --ozone-platform=x11 above). Without this,
+    # Electron's renderer/GPU process silently fails to create a window -
+    # the Theia backend (main.js, arduino-cli daemon, ipc-bootstrap) comes
+    # up and keeps running, but nothing ever appears, which then also wedges
+    # every later launch attempt behind Electron's SingletonLock since that
+    # orphaned backend is still holding it.
+    runScript = "appimage-exec.sh -w ${arduino-ide-extracted} -- --ozone-platform=x11";
     extraInstallCommands = ''
-      install -Dm444 ${pkgs.appimageTools.extractType2 {
-        pname = "arduino-ide";
-        version = pkgs.arduino-ide.version;
-        src = pkgs.arduino-ide.src;
-      }}/arduino-ide.desktop -t $out/share/applications/
-      install -Dm444 ${pkgs.appimageTools.extractType2 {
-        pname = "arduino-ide";
-        version = pkgs.arduino-ide.version;
-        src = pkgs.arduino-ide.src;
-      }}/arduino-ide.png -t $out/share/icons/hicolor/512x512/apps
+      install -Dm444 ${arduino-ide-extracted}/arduino-ide.desktop -t $out/share/applications/
+      install -Dm444 ${arduino-ide-extracted}/arduino-ide.png -t $out/share/icons/hicolor/512x512/apps
       substituteInPlace $out/share/applications/arduino-ide.desktop --replace-fail 'Exec=AppRun --no-sandbox %U' 'Exec=arduino-ide %U'
     '';
     meta = pkgs.arduino-ide.meta;
   };
 in
 {
+  # openhantek6022 ships udev rules (lib/udev/rules.d/60-openhantek.rules)
+  # granting non-root access to the Hantek 6022BL's USB vendor/product IDs -
+  # without this they're only installed into the package's own store path,
+  # never read by the running udev daemon, so the scope stays root-only.
+  services.udev.packages = [ pkgs.openhantek6022 ];
+
   # ---------- Packages ----------
   environment.systemPackages = with pkgs; [
     # Cursor theme for everything that runs before home-manager's session
@@ -145,6 +156,7 @@ in
     arduino-ide-fixed
     arduino-cli
     rpi-imager
+    openhantek6022 # GUI for the Hantek 6022BL USB oscilloscope
 
     # Games
     osu-lazer-bin
