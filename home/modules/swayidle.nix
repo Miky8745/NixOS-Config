@@ -56,7 +56,7 @@ let
     + "${pkgs.procps}/bin/pgrep -x swaylock >/dev/null && break; "
     + "${pkgs.swaylock-effects}/bin/swaylock -f --clock --indicator "
     + "--indicator-radius 120 --indicator-thickness 10 --fade-in 0.3 "
-    + "--image ~/Background/gargantua-black-5200x3250-9621.jpg:fill "
+    + "--image ~/Background/gargantua-black-5200x3250-9621.jpg --scaling fill "
     + "--color 1a1a1e "
     + "--ring-color 383c4a --ring-clear-color 383c4a --ring-ver-color 7cafc2 --ring-wrong-color e06c75 "
     + "--inside-color 383c4acc --inside-clear-color 383c4acc --inside-ver-color 2d3f4acc --inside-wrong-color 4a2e32cc "
