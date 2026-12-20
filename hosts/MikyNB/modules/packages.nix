@@ -100,7 +100,58 @@ in
     # the sync-encryption key (and saved passwords/cookies) live in. Pin it
     # explicitly so it's always the same, correctly-PAM-unlocked keyring.
     (vivaldi.override { commandLineArgs = "--ozone-platform=x11 --password-store=gnome-libsecret"; })
-    discord
+    # Unlike Vivaldi above, Discord must NOT be forced onto
+    # --ozone-platform=x11: that makes Chromium's screen-share capturer use
+    # the legacy X11 capture path instead of the PipeWire/xdg-desktop-portal
+    # path niri already provides (see niri.nix's portal config) - under
+    # XWayland there's no real X11 framebuffer to capture.
+    #
+    # The actual root cause of broken video (confirmed via
+    # media/renderers/video_renderer_impl.cc's PipelineStatus::
+    # DECODER_ERROR_NOT_SUPPORTED in Discord's own logs) wasn't GPU/ozone
+    # at all: Discord's bundled libffmpeg.so has no native H.264 decoder,
+    # only a wrapper around Cisco's OpenH264 (Baseline-profile-only - most
+    # real video is High Profile, so <video>-element playback - attachments,
+    # Watch Together's embedded player - fails outright and isn't fixable
+    # from here; see the browser workaround discussed in chat). These two
+    # flags are kept anyway since this GPU's hardware video decode is
+    # otherwise unverified and not worth the risk once software decode was
+    # already confirmed as the controlling factor for everything that *can*
+    # work here.
+    #
+    # What *is* fixable: Discord's separate native WebRTC engine (used for
+    # Go Live streams/screen-share reception, not the Chromium <video>
+    # pipeline, and negotiates Baseline profile so it isn't hit by the
+    # limitation above) hardcodes an OpenH264 asset filename
+    # (libopenh264-2.5.1-linux64.7.so) that's stale - the web client
+    # downloads a newer one (e.g. 2.7.0) into
+    # ~/.config/discord/discord_asset_cache/openh264/ and deletes the rest,
+    # so the hardcoded name never exists and that engine silently has no
+    # H.264 decoder either (upstream fix: nixpkgs#581099, merged after this
+    # flake's nixpkgs pin). Since Discord's own asset-cache cleanup can wipe
+    # a plain symlink placed there by hand, re-create it on every launch
+    # instead of relying on a one-off manual fix.
+    (let
+      discordFixed = discord.override {
+        commandLineArgs = "--disable-accelerated-video-decode --disable-gpu-memory-buffer-video-frames";
+      };
+    in
+    symlinkJoin {
+      name = "discord-wrapped";
+      paths = [ discordFixed ];
+      nativeBuildInputs = [ makeWrapper ];
+      postBuild = ''
+        rm $out/bin/discord
+        makeWrapper ${discordFixed}/bin/discord $out/bin/discord --run '
+          dir="$HOME/.config/discord/discord_asset_cache/openh264"
+          expected="$dir/libopenh264-2.5.1-linux64.7.so"
+          if [ -d "$dir" ] && [ ! -e "$expected" ]; then
+            actual=$(find "$dir" -maxdepth 1 -name "libopenh264-*.so" ! -name "libopenh264-2.5.1-linux64.7.so" -print -quit)
+            [ -n "$actual" ] && ln -sf "$(basename "$actual")" "$expected"
+          fi
+        '
+      '';
+    })
     # Same root cause as the Vivaldi fix above: Electron auto-picks a
     # keyring backend by sniffing $XDG_CURRENT_DESKTOP, doesn't recognize
     # niri, and ends up somewhere broken - hence "Unsupported keyring".
