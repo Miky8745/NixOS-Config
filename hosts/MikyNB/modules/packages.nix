@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, pkgs-unstable, ... }:
 
 let
   arduino-ide-extracted = pkgs.appimageTools.extractType2 {
@@ -211,7 +211,12 @@ in
 
     # Games
     osu-lazer-bin
-    gdlauncher-carbon
+    # Pinned nixos-26.05 ships 2.0.24, which can't parse the
+    # "default-user-jvm" argument type Mojang added for MC 26.1+ version
+    # manifests ("unknown variant `default-user-jvm`, expected `game` or
+    # `jvm`"). Fixed upstream in 2.0.40 (Java 25 + new snapshot metadata
+    # support), already on nixpkgs-unstable but not yet backported to 26.05.
+    pkgs-unstable.gdlauncher-carbon
 
     # Development
     # VSCodium: same editor, built from the same Code - OSS source, but
